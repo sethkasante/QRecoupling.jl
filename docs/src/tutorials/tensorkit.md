@@ -35,6 +35,25 @@ The F-symbols are `Float64` in both, so planar tensors can stay real. TensorKit 
 
 TensorKit warns that tensors with real data might be incompatible with `SU2k(k)`. That matters only for a tensor that is braided, since the R-symbols are complex. Nemo and TensorKit both export `dim`, so with both loaded write `TensorKit.dim`, or load Nemo with `import Nemo`.
 
+## Spin chains
+
+With TensorKit loaded, two operators build the nearest-neighbour terms of spin chains for `SU2k(k)`, `SU2q(q)` and TensorKit's `SU2Irrep`. [`channel_projector`](@ref) projects two sites onto one fusion channel. [`qexchange`](@ref) is the q-analogue of Sᵢ·Sⱼ, built from the quantum Casimir [j][j+1], and for `SU2Irrep` it is Sᵢ·Sⱼ itself. Both are diagonal in the fusion channel, so they need no braiding and work for `SU2q` too. They go straight into MPSKit and into the `@mpoham` macro of MPSKitModels, whose own spin operators are written for `SU2Irrep` only.
+
+```julia
+using TensorKit, MPSKit, QRecoupling
+
+I = SU2q(0.4)
+P = Vect[I](1//2 => 1)
+h = qexchange(I)                             # the U_q-symmetric XXZ chain, Δ = (q + 1/q)/2, plus a constant
+H = InfiniteMPOHamiltonian(fill(P, 2), (1, 2) => h, (2, 3) => h)
+
+X = qexchange(SU2k(5); spin = 1)             # spins 1
+h = cos(θ) * X + sin(θ) * X * X              # a bilinear–biquadratic chain
+h = channel_projector(SU2k(5), 2; spin = 1)  # the q-deformed AKLT chain Σ P₂
+```
+
+For spins 1/2 a chain of `qexchange` terms is the U_q(su2)-symmetric XXZ chain of Pasquier and Saleur, shifted by 3Δ/4 − [1/2][3/2] per bond. The tests check its spectra against that chain at levels 3 and 10 and at q = 0.8, and that the q-deformed AKLT chain has energy 0. The default scalar type is `ComplexF64`, as in MPSKitModels. A first argument such as `Float64` changes it.
+
 ## Large levels
 
 An F-symbol takes 0.1 to 0.6 µs at levels up to 20000, with relative error below 5 × 10⁻¹⁴ on samples against high-precision values. Above level 32 a graded space stores its multiplicities in a dictionary instead of in its type, so large levels do not slow compilation.

@@ -11,7 +11,7 @@ using QRecoupling
 using QRecoupling: fsymbol_sum, _symbol_value, _qδ, _qδtet
 import QRecoupling: SU2k, SU2q
 
-using TensorKitSectors: Sector, SectorValues, SectorProductIterator, SimpleFusion, Anyonic, NoBraiding
+using TensorKitSectors: Sector, SectorValues, SectorProductIterator, SimpleFusion, Anyonic, NoBraiding, SU2Irrep
 import TensorKitSectors: Nsymbol, Fsymbol, Rsymbol, dim, dual, unit, twist, findindex, FusionStyle, BraidingStyle,
     fusionscalartype, braidingscalartype, sectorscalartype, type_repr
 
@@ -137,6 +137,14 @@ _rsymbol(A::Int, B::Int, C::Int, k::Int) = rmatrix(A // 2, B // 2, C // 2; k = k
 _twist(J::Int, k::Int) = QRecoupling.twist(J // 2; k = k)::ComplexF64
 Rsymbol(a::SU2kIrrep{k}, b::SU2kIrrep{k}, c::SU2kIrrep{k}) where {k} = _rsymbol(a.J, b.J, c.J, k)
 twist(a::SU2kIrrep{k}) where {k} = _twist(a.J, k)
+
+# ---- the Casimir [j][j+1], for the spin-chain operators of the TensorKit extension ----
+
+_qnumber(r, k::Int) = sinpi(r / (k + 2)) / sinpi(1 / (k + 2))
+_qnumber(r, q::Float64) = q == 1 ? Float64(r) : sinh(r * log(q)) / sinh(log(q))
+QRecoupling._sector_casimir(a::SU2kIrrep{k}) where {k} = _qnumber(a.J / 2, k) * _qnumber(a.J / 2 + 1, k)
+QRecoupling._sector_casimir(a::SU2qIrrep{q}) where {q} = _qnumber(a.J / 2, q) * _qnumber(a.J / 2 + 1, q)
+QRecoupling._sector_casimir(a::SU2Irrep) = Float64(a.j) * (Float64(a.j) + 1)
 
 @compile_workload begin
     Js = (2, 2, 2, 2, 2, 2)

@@ -43,6 +43,18 @@ function xxz_chain(q, L)
     return eigvals(-sum(kron(one(i - 1), e, one(L - i - 1)) for i in 1:L-1))
 end
 
+"The spectrum of Σ h(i,i+1) on an open chain of L sites."
+function chain(h, L)
+    P = space(h, 1); T = scalartype(h)
+    H = sum(1:L-1) do i
+        t = h
+        i > 1 && (t = id(T, P^(i - 1)) ⊗ t)
+        i < L - 1 && (t = t ⊗ id(T, P^(L - i - 1)))
+        t
+    end
+    return sort!(vcat([eigvals(Hermitian(Matrix(b))) for (_, b) in blocks(H)]...))
+end
+
 @testset "TensorKit sectors" begin
     @test Base.get_extension(QR, :QRecouplingTensorKitExt) !== nothing
     @test Base.get_extension(QR, :QRecouplingNemoExt) === nothing
@@ -281,6 +293,44 @@ end
                 @test all(λ -> minimum(abs.(x .- λ)) < 1e-10, a)
                 @test minimum(a) ≈ minimum(real, x) atol = 1e-10
             end
+        end
+    end
+
+    @testset "spin-chain operators" begin
+        @test Base.get_extension(QR, :QRecouplingTensorKitOpsExt) !== nothing
+        channel_values(t) = Dict(c => real(b[1, 1]) for (c, b) in blocks(t))
+
+        # projectors are orthogonal and add up to the identity
+        for (I, s) in ((SU2Irrep, 1//2), (SU2k(3), 1//2), (SU2k(5), 1), (SU2q(0.8), 1))
+            Ps = [channel_projector(I, c; spin = s) for c in ⊗(I(s), I(s))]
+            @test sum(Ps) ≈ id(ComplexF64, space(Ps[1], 1) ⊗ space(Ps[1], 2))
+            @test all(P -> P * P ≈ P && P' ≈ P, Ps) && norm(Ps[1] * Ps[end]) == 0
+        end
+        @test_throws ArgumentError channel_projector(SU2k(3), 1//2)
+        @test_throws ArgumentError channel_projector(SU2k(2), 1; spin = 1)
+        @test scalartype(channel_projector(Float64, SU2q(0.8), 0)) == Float64 && scalartype(qexchange(SU2k(3))) == ComplexF64
+
+        # at q = 1 the q-exchange is S·S, and it tends there like (π/(k+2))² at large level and like log(q)² as q → 1
+        @test channel_values(qexchange(SU2Irrep)) == Dict(SU2Irrep(0) => -3 / 4, SU2Irrep(1) => 1 / 4)
+        @test channel_values(qexchange(SU2Irrep; spin = 1)) == Dict(SU2Irrep(0) => -2.0, SU2Irrep(1) => -1.0, SU2Irrep(2) => 1.0)
+        for I in (SU2k(20000), SU2q(1.0001), SU2q(1.0))
+            v = channel_values(qexchange(I; spin = 1)); w = channel_values(qexchange(SU2Irrep; spin = 1))
+            @test all(c -> isapprox(v[I(c)], w[SU2Irrep(c)]; atol = 1e-6), 0:2)
+        end
+
+        # spins 1/2: Pasquier–Saleur XXZ with Δ = (q + 1/q)/2, shifted by 3Δ/4 − [1/2][3/2] per bond
+        for (I, q) in ((SU2k(3), cispi(1 / 5)), (SU2k(10), cispi(1 / 12)), (SU2q(0.8), complex(0.8)))
+            Δ = real(q + inv(q)) / 2; L = 5
+            a = chain(qexchange(I), L)
+            x = real.(xxz_chain(q, L)) .* Δ .+ (L - 1) * (Δ - (2Δ + 1) / (2Δ + 2))
+            @test all(λ -> minimum(abs.(x .- λ)) < 1e-10, a)
+            @test minimum(a) ≈ minimum(x) atol = 1e-10
+        end
+
+        # the q-deformed AKLT chain Σ P₂ on spins 1 is frustration-free: its lowest energy is 0
+        for I in (SU2k(5), SU2q(0.5))
+            e = chain(channel_projector(I, 2; spin = 1), 5)
+            @test abs(e[1]) < 1e-10 && e[1] > -1e-10
         end
     end
 

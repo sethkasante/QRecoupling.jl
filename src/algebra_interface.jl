@@ -97,6 +97,35 @@ The TensorKit sector type of SU(2) at real `q > 0`, available once TensorKit is 
 F-symbols. It has no braiding, since its R-symbols are not unitary, so it supports planar tensor operations only.
 """
 SU2q(args...) = _missing_tensorkit(:SU2q)
+
+"""
+    channel_projector([T = ComplexF64,] I, c; spin = 1//2) -> TensorMap
+
+The projector of two neighbouring sites of spin `spin` onto their fusion channel `c`, for `I` one of [`SU2k`](@ref)`(k)`,
+[`SU2q`](@ref)`(q)` or TensorKit's `SU2Irrep`. It needs TensorKit.
+
+```julia
+using TensorKit, MPSKit, QRecoupling
+I = SU2k(3); P = Vect[I](1//2 => 1)
+h = -channel_projector(I, 0)                    # the golden chain
+H = InfiniteMPOHamiltonian(fill(P, 2), (1, 2) => h, (2, 3) => h)
+```
+"""
+channel_projector(args...; kwargs...) = _missing_tensorkit(:channel_projector)
+
+"""
+    qexchange([T = ComplexF64,] I; spin = 1//2) -> TensorMap
+
+The q-analogue of Sᵢ·Sⱼ between two sites of spin `s = spin`: (Δ(C) − C ⊗ 1 − 1 ⊗ C)/2, with C the quantum Casimir, which is
+[j][j+1] on spin j. On channel c it is ([c][c+1] − 2[s][s+1])/2. For `SU2Irrep` it is Sᵢ·Sⱼ.
+
+For spins 1/2 a chain of these is the U_q(su2)-symmetric XXZ chain of Pasquier and Saleur, with Δ = (q + 1/q)/2, shifted by
+the constant 3Δ/4 − [1/2][3/2] per bond. Products such as `cos(θ) * X + sin(θ) * X * X` give bilinear–biquadratic chains.
+"""
+qexchange(args...; kwargs...) = _missing_tensorkit(:qexchange)
+
+# The Casimir [j][j+1] of a spin of a TensorKit sector type with SU(2) labels. The TensorKitSectors extension defines it.
+function _sector_casimir end
 function numeric_value end
 Base.zero(::Type{ExactX}, k) = _missing_algebra(:Exact)
 

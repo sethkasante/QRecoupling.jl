@@ -11,16 +11,19 @@ PrecompileTools = "aea7be01-6a6a-4083-8856-8a6e6704d82a"
 
 [weakdeps]
 Nemo = "2edaba10-b0f1-5616-af89-8c11ac63239a"
+TensorKit = "07d1fe3e-3e46-537d-9eac-e9e13d0d4cec"
 TensorKitSectors = "13a9c161-d5da-41f0-bcbd-e1a08ae0647f"
 
 [extensions]
 QRecouplingNemoExt = "Nemo"
 QRecouplingTensorKitExt = "TensorKitSectors"
+QRecouplingTensorKitOpsExt = "TensorKit"
 
 [compat]
 LRUCache = "1.1"
 Nemo = "0.54, 0.55, 0.56, 0.57"
 PrecompileTools = "1"
+TensorKit = "0.17"
 TensorKitSectors = "0.3.5"
 Test = "1"
 julia = "1.10"

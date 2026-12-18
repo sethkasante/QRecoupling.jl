@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- With TensorKit loaded, `channel_projector` and `qexchange` build two-site terms of spin chains for `SU2k`, `SU2q` and `SU2Irrep`: the projector onto a fusion channel, and the q-analogue of Sᵢ·Sⱼ from the quantum Casimir. They go straight into MPSKit and MPSKitModels' `@mpoham`.
 - Error messages that name the TensorKit sector types with a free parameter, such as `SU2qIrrep{q}`, print again. They used to crash Julia's error display.
 
 ## v0.6.4

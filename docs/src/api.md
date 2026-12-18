@@ -66,6 +66,8 @@ empty_caches!
 ```@docs
 SU2k
 SU2q
+channel_projector
+qexchange
 ```
 
 ## Exact values and x forms
